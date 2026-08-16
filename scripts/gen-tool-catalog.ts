@@ -60,6 +60,9 @@ import * as ToolTasks from '@deepseek-ai/dsh-tool-jobs'
 import * as ToolTodo from '@deepseek-ai/dsh-tool-todo'
 import * as ToolSubagent from '@deepseek-ai/dsh-tool-subagent'
 import * as ToolWeb from '@deepseek-ai/dsh-tool-web'
+import VisionRuntime from '@deepseek-ai/dsh-vision'
+import * as VisionLocal from '@deepseek-ai/dsh-vision-local'
+import * as ToolVision from '@deepseek-ai/dsh-tool-vision'
 import VmWorkflowEngine from '@deepseek-ai/dsh-workflow-worker-thread'
 import * as ToolRalph from '@deepseek-ai/dsh-tool-ralph'
 import * as ToolWorkflow from '@deepseek-ai/dsh-tool-workflow'
@@ -550,6 +553,24 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-vision',
+    dir: 'tool-vision',
+    source: 'packages/vision/tool-vision/src/index.ts',
+    requires: ['ctx.tools', 'ctx.vision', 'ctx.fs', 'ctx.systemPrompt', 'ctx.attachments (screenshot registration)'],
+    writes: ['tool/call', 'durable attachment (screenshot)', 'tool/result'],
+    async mount(ctx) {
+      // Mount the vision seam plus the local provider so image_info and
+      // image_ocr register; screenshot registers under the attachments gate.
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(CatalogAttachmentStore)
+      await ctx.plugin(VisionRuntime)
+      await ctx.plugin(VisionLocal)
+      await ctx.plugin(ToolVision)
+    },
+    note:
+      'The three file-backed tools return plain text and work on any model route; screenshot emits an image block only when the calling route declares image input and otherwise returns capture metadata, with optional ocr/describe text folded into the same call. vision-local registers the OCR provider even though the catalog never runs recognition.',
   },
 ]
 

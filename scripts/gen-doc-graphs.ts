@@ -488,6 +488,15 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Search and fetch providers register into one ctx.web seam; tool-web owns the stable model-facing names.',
   },
   {
+    key: 'vision',
+    pkg: 'vision',
+    title: 'Computer vision provider registry',
+    mode: 'seam',
+    implementations: ['vision-local', 'vision-llm', 'vision-browser'],
+    consumers: ['tool-vision'],
+    note: 'Inspect, ocr, describe, and screenshot providers register into one ctx.vision seam with per-operation selection; tool-vision owns the text-first model-facing names.',
+  },
+  {
     key: 'spillStore',
     pkg: 'spill',
     title: 'Spill storage seam',

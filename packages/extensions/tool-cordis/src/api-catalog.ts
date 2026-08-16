@@ -2024,6 +2024,43 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'vision',
+    summary: 'The vision service.',
+    description: 'The vision service. Registered as `ctx.vision` (one instance per context).\n\nSelection semantics (resolved at execution time, never order-dependent):\n\n- A configured id that is registered, offers the operation, and `available()` → that provider.\n- A configured id not registered → `VISION_PROVIDER_CONFIGURED_MISSING`.\n- A configured id registered but unavailable, or registered without the requested operation → `VISION_PROVIDER_CONFIGURED_UNAVAILABLE`.\n- No id configured, exactly one registered usable provider offering the operation → that provider.\n- No id configured, multiple usable providers → `VISION_PROVIDER_AMBIGUOUS`.\n- No id configured, no usable provider → `VISION_PROVIDER_UNAVAILABLE`.',
+    methods: [
+      {
+        signature: 'registerProvider(provider: VisionProvider): () => void',
+        description: 'Register a provider. Throws VisionError `VISION_DUPLICATE_PROVIDER` if its id is already registered, or `VISION_PROVIDER_NO_OPERATION` if it implements none of the four operations. Returns a disposer; disposed with the calling fiber.',
+        parameters: [{ name: 'provider', description: 'the provider; its `id` is the registry key.' }],
+        returns: 'the disposer that unregisters the provider.',
+      },
+      {
+        signature: 'async inspect(request: VisionInspectRequest, signal?: AbortSignal): Promise<VisionInspectResult>',
+        description: 'Analyze one image\'s structure through the selected inspect provider.',
+        parameters: [{ name: 'request', description: 'the raster bytes and declared media type.' }, { name: 'signal', description: 'optional cancellation signal forwarded to the provider.' }],
+        returns: 'the structural facts; throws {@link VisionError} when no provider can run.',
+      },
+      {
+        signature: 'async ocr(request: VisionOcrRequest, signal?: AbortSignal): Promise<VisionOcrResult>',
+        description: 'Recognize text in one image through the selected ocr provider.',
+        parameters: [{ name: 'request', description: 'the raster bytes, declared media type, and optional language override.' }, { name: 'signal', description: 'optional cancellation signal forwarded to the provider.' }],
+        returns: 'the recognized text and regions; throws {@link VisionError} when no provider can run.',
+      },
+      {
+        signature: 'async describe(request: VisionDescribeRequest, signal?: AbortSignal): Promise<VisionDescribeResult>',
+        description: 'Describe one image in natural language through the selected describe provider.',
+        parameters: [{ name: 'request', description: 'the raster bytes, declared media type, and optional steering prompt.' }, { name: 'signal', description: 'optional cancellation signal forwarded to the provider.' }],
+        returns: 'the description; throws {@link VisionError} when no provider can run.',
+      },
+      {
+        signature: 'async screenshot(request: VisionScreenshotRequest, signal?: AbortSignal): Promise<VisionScreenshotResult>',
+        description: 'Capture one rendered page through the selected screenshot provider.',
+        parameters: [{ name: 'request', description: 'the URL and optional viewport/capture controls.' }, { name: 'signal', description: 'optional cancellation signal forwarded to the provider.' }],
+        returns: 'the captured raster bytes; throws {@link VisionError} when no provider can run.',
+      },
+    ],
+  },
+  {
     key: 'web',
     summary: 'The web access service.',
     description: 'The web access service. Registered as `ctx.web` (one instance per context).\n\nSelection semantics (resolved at execution time, never order-dependent):\n\n- A configured id that is registered and `available()` → that provider.\n- A configured id not registered → `WEB_PROVIDER_CONFIGURED_MISSING`.\n- A configured id registered but unavailable → `WEB_PROVIDER_CONFIGURED_UNAVAILABLE`.\n- No id configured, exactly one registered usable provider → that provider.\n- No id configured, multiple usable providers → `WEB_PROVIDER_AMBIGUOUS`.\n- No id configured, no usable provider → `WEB_PROVIDER_UNAVAILABLE`.',
@@ -4528,6 +4565,46 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'UserQuestionProvider',
     declaration: 'export interface UserQuestionProvider {\n    ask(request: AskUserQuestionRequest): Promise<AskUserQuestionAnswer>;\n}',
+  },
+  {
+    name: 'VisionDescribeRequest',
+    declaration: 'export interface VisionDescribeRequest {\n    readonly bytes: Uint8Array;\n    readonly mediaType: ImageMediaType;\n    readonly prompt?: string;\n}',
+  },
+  {
+    name: 'VisionDescribeResult',
+    declaration: 'export interface VisionDescribeResult {\n    readonly description: string;\n}',
+  },
+  {
+    name: 'VisionInspectRequest',
+    declaration: 'export interface VisionInspectRequest {\n    readonly bytes: Uint8Array;\n    readonly mediaType: ImageMediaType;\n}',
+  },
+  {
+    name: 'VisionInspectResult',
+    declaration: 'export interface VisionInspectResult {\n    readonly format: ImageMediaType;\n    readonly width: number;\n    readonly height: number;\n    readonly bytes: number;\n    readonly animated: boolean;\n    readonly color?: string;\n    readonly bitDepth?: number;\n    readonly frames?: number;\n}',
+  },
+  {
+    name: 'VisionOcrBlock',
+    declaration: 'export interface VisionOcrBlock {\n    readonly text: string;\n    readonly confidence?: number;\n    readonly boundingBox?: {\n        readonly x: number;\n        readonly y: number;\n        readonly width: number;\n        readonly height: number;\n    };\n}',
+  },
+  {
+    name: 'VisionOcrRequest',
+    declaration: 'export interface VisionOcrRequest {\n    readonly bytes: Uint8Array;\n    readonly mediaType: ImageMediaType;\n    readonly lang?: string;\n}',
+  },
+  {
+    name: 'VisionOcrResult',
+    declaration: 'export interface VisionOcrResult {\n    readonly text: string;\n    readonly confidence?: number;\n    readonly blocks: readonly VisionOcrBlock[];\n}',
+  },
+  {
+    name: 'VisionProvider',
+    declaration: 'export interface VisionProvider {\n    readonly id: string;\n    available(): boolean;\n    inspect?(request: VisionInspectRequest, signal?: AbortSignal): Promise<VisionInspectResult>;\n    ocr?(request: VisionOcrRequest, signal?: AbortSignal): Promise<VisionOcrResult>;\n    describe?(request: VisionDescribeRequest, signal?: AbortSignal): Promise<VisionDescribeResult>;\n    screenshot?(request: VisionScreenshotRequest, signal?: AbortSignal): Promise<VisionScreenshotResult>;\n}',
+  },
+  {
+    name: 'VisionScreenshotRequest',
+    declaration: 'export interface VisionScreenshotRequest {\n    readonly url: string;\n    readonly fullPage?: boolean;\n    readonly width?: number;\n    readonly height?: number;\n}',
+  },
+  {
+    name: 'VisionScreenshotResult',
+    declaration: 'export interface VisionScreenshotResult {\n    readonly bytes: Uint8Array;\n    readonly contentType: ImageMediaType;\n    readonly width?: number;\n    readonly height?: number;\n}',
   },
   {
     name: 'WebBootEntry',
