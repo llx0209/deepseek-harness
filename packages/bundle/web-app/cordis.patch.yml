@@ -48,6 +48,35 @@
     - id: code-runtime
       name: '@deepseek-ai/dsh-code-runtime-worker-thread'
 
+    # ── computer vision (host plane) ───────────────────────────────────────────
+    #
+    # The vision seam and its local provider register process-wide; the
+    # model-facing tools live in each agent preset (tool-vision). OCR language
+    # data defaults to remote fetch on first use; offline deployments set
+    # vision-local's ocrLangPath. vision-llm (needs a vision-capable model
+    # route) and vision-browser (needs a local Chromium) are opt-in rows.
+    - id: vision
+      name: '@deepseek-ai/dsh-vision'
+
+    - id: vision-local
+      name: '@deepseek-ai/dsh-vision-local'
+      config:
+        ocrLang: eng
+
+    # Opt-in providers: both register but report unavailable until their
+    # deployment prerequisites exist, so the text-first tools keep working
+    # regardless. vision-llm needs a vision-capable model route (set
+    # provider/model below); vision-browser needs a local Chromium
+    # (`pnpm exec playwright install chromium`).
+    - id: vision-llm
+      name: '@deepseek-ai/dsh-vision-llm'
+      # config:
+      #   provider: pi-ai-route
+      #   model: <vision-model-id>
+
+    - id: vision-browser
+      name: '@deepseek-ai/dsh-vision-browser'
+
     - id: storage
       name: '@deepseek-ai/dsh-storage'
 
