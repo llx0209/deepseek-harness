@@ -41,6 +41,7 @@
 | `@deepseek-ai/dsh-tool-todo` | `todo_write` | `ctx.tools`、`owning Agent session` | `tool/call`、`todo/write`、`tool/result` | - | todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为检查清单。`allowParallelInProgress` 是没有默认值的必填项，因此本目录明确选择 `true`，对应描述允许同时存在多个 `in_progress` 项。选择 `false` 的部署会获得同一工具，但描述会要求只能有 1 个活动任务。 |
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`、`ctx.workflowEngine`、`ctx.systemPrompt`、`a calling Agent (exec.agent parents the script children)` | `tool/call`、`tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-web` | `web_fetch`、`web_search` | `ctx.tools`、`ctx.web`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | web_search 和 web_fetch 将提供方选择置于 ctx.web 之后，使模型可见 schema 在更换后端时保持稳定。 |
+| `@deepseek-ai/dsh-tool-vision` | `image_describe`、`image_info`、`image_ocr`、`screenshot` | `ctx.tools`、`ctx.vision`、`ctx.fs`、`ctx.systemPrompt`、`ctx.attachments (screenshot 注册)` | `tool/call`、`durable attachment (screenshot)`、`tool/result` | - | 三个文件类工具返回纯文本，适用于任何模型路线；screenshot 仅在调用路线声明支持图像输入时发出图像块，否则返回捕获元数据，并可将可选的 ocr/describe 文本并入同一次调用。vision-local 会注册 OCR 提供方，尽管目录本身从不运行识别。 |
 
 <a id="deepseek-aidsh-tool-ask-user"></a>
 
@@ -1876,3 +1877,121 @@ todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为
 来源：[`packages/web/tool-web/src/index.ts`](../packages/web/tool-web/src/index.ts)
 
 web_search 和 web_fetch 将提供方选择置于 ctx.web 之后，使模型可见 schema 在更换后端时保持稳定。
+
+<a id="deepseek-aidsh-tool-vision"></a>
+
+## `@deepseek-ai/dsh-tool-vision`
+
+### `image_describe`
+
+通过配置的视觉提供方，以自然语言描述 PNG/JPEG/WebP/GIF 图像文件，并以纯文本返回描述。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "file_path": {
+      "type": "string",
+      "description": "Path to the image file, resolved by the filesystem backend."
+    },
+    "prompt": {
+      "type": "string",
+      "description": "Optional instruction steering what the description emphasizes."
+    }
+  },
+  "required": [
+    "file_path"
+  ]
+}
+```
+
+来源：[`packages/vision/tool-vision/src/index.ts`](../packages/vision/tool-vision/src/index.ts)
+
+### `image_info`
+
+分析 PNG/JPEG/WebP/GIF 图像文件并返回其结构事实：格式、尺寸、字节大小、动画、颜色、位深与帧数。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "file_path": {
+      "type": "string",
+      "description": "Path to the image file, resolved by the filesystem backend."
+    }
+  },
+  "required": [
+    "file_path"
+  ]
+}
+```
+
+来源：[`packages/vision/tool-vision/src/index.ts`](../packages/vision/tool-vision/src/index.ts)
+
+### `image_ocr`
+
+识别 PNG/JPEG/WebP/GIF 图像文件中的文本，并以置信度与纯文本返回。适用于任何模型路线，包括纯文本模型。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "file_path": {
+      "type": "string",
+      "description": "Path to the image file, resolved by the filesystem backend."
+    },
+    "lang": {
+      "type": "string",
+      "description": "Traineddata language code override (for example eng, chi_sim); defaults to the deployment-configured language."
+    }
+  },
+  "required": [
+    "file_path"
+  ]
+}
+```
+
+来源：[`packages/vision/tool-vision/src/index.ts`](../packages/vision/tool-vision/src/index.ts)
+
+### `screenshot`
+
+将渲染后的网页捕获为 PNG 图像并返回其元数据。在支持图像的模型路线上，图像本身也会包含；在纯文本路线上，请传入 `ocr: true` 以便在同一次调用中读取页面文本。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "url": {
+      "type": "string",
+      "description": "http, https, or file URL of the page to capture."
+    },
+    "full_page": {
+      "type": "boolean",
+      "description": "Capture the whole scrollable page instead of the viewport."
+    },
+    "width": {
+      "type": "integer",
+      "description": "Viewport width in pixels; defaults to 1280."
+    },
+    "height": {
+      "type": "integer",
+      "description": "Viewport height in pixels; defaults to 800."
+    },
+    "ocr": {
+      "type": "boolean",
+      "description": "Also recognize the page text and include it in the result."
+    },
+    "describe": {
+      "type": "boolean",
+      "description": "Also describe the page through the vision provider and include the description."
+    }
+  },
+  "required": [
+    "url"
+  ]
+}
+```
+
+来源：[`packages/vision/tool-vision/src/index.ts`](../packages/vision/tool-vision/src/index.ts)
+
+三个文件类工具返回纯文本，适用于任何模型路线；screenshot 仅在调用路线声明支持图像输入时发出图像块，否则返回捕获元数据，并可将可选的 ocr/describe 文本并入同一次调用。vision-local 会注册 OCR 提供方，尽管目录本身从不运行识别。

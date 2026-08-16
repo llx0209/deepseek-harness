@@ -39,6 +39,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-tool-todo` | `todo_write` | `ctx.tools`, `owning Agent session` | `tool/call`, `todo/write`, `tool/result` | - | todo_write is session-owned state; UIs render the latest todo/write event as a checklist. `allowParallelInProgress` is required with no default, so the catalog states its choice: `true`, whose description invites several `in_progress` items. A deployment choosing `false` receives the same tool with a description asking for exactly one active task. |
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the script children)` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-web` | `web_fetch`, `web_search` | `ctx.tools`, `ctx.web`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps. |
+| `@deepseek-ai/dsh-tool-vision` | `image_describe`, `image_info`, `image_ocr`, `screenshot` | `ctx.tools`, `ctx.vision`, `ctx.fs`, `ctx.systemPrompt`, `ctx.attachments (screenshot registration)` | `tool/call`, `durable attachment (screenshot)`, `tool/result` | - | The three file-backed tools return plain text and work on any model route; screenshot emits an image block only when the calling route declares image input and otherwise returns capture metadata, with optional ocr/describe text folded into the same call. vision-local registers the OCR provider even though the catalog never runs recognition. |
 
 <a id="deepseek-aidsh-tool-ask-user"></a>
 
@@ -1871,3 +1872,121 @@ Search the web for current information. Returns an optional summary answer and a
 Source: [`packages/web/tool-web/src/index.ts`](../packages/web/tool-web/src/index.ts)
 
 web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps.
+
+<a id="deepseek-aidsh-tool-vision"></a>
+
+## `@deepseek-ai/dsh-tool-vision`
+
+### `image_describe`
+
+Describe a PNG/JPEG/WebP/GIF image file in natural language through the configured vision provider, and return the description as plain text.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "file_path": {
+      "type": "string",
+      "description": "Path to the image file, resolved by the filesystem backend."
+    },
+    "prompt": {
+      "type": "string",
+      "description": "Optional instruction steering what the description emphasizes."
+    }
+  },
+  "required": [
+    "file_path"
+  ]
+}
+```
+
+Source: [`packages/vision/tool-vision/src/index.ts`](../packages/vision/tool-vision/src/index.ts)
+
+### `image_info`
+
+Analyze a PNG/JPEG/WebP/GIF image file and return its structural facts: format, dimensions, byte size, animation, color, bit depth, and frame count.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "file_path": {
+      "type": "string",
+      "description": "Path to the image file, resolved by the filesystem backend."
+    }
+  },
+  "required": [
+    "file_path"
+  ]
+}
+```
+
+Source: [`packages/vision/tool-vision/src/index.ts`](../packages/vision/tool-vision/src/index.ts)
+
+### `image_ocr`
+
+Recognize text in a PNG/JPEG/WebP/GIF image file and return it as plain text with confidence. Works on any model route, including text-only models.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "file_path": {
+      "type": "string",
+      "description": "Path to the image file, resolved by the filesystem backend."
+    },
+    "lang": {
+      "type": "string",
+      "description": "Traineddata language code override (for example eng, chi_sim); defaults to the deployment-configured language."
+    }
+  },
+  "required": [
+    "file_path"
+  ]
+}
+```
+
+Source: [`packages/vision/tool-vision/src/index.ts`](../packages/vision/tool-vision/src/index.ts)
+
+### `screenshot`
+
+Capture a rendered web page as a PNG image and return its metadata. On image-capable model routes the image itself is included; on text-only routes pass ocr: true to also read the page text in the same call.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "url": {
+      "type": "string",
+      "description": "http, https, or file URL of the page to capture."
+    },
+    "full_page": {
+      "type": "boolean",
+      "description": "Capture the whole scrollable page instead of the viewport."
+    },
+    "width": {
+      "type": "integer",
+      "description": "Viewport width in pixels; defaults to 1280."
+    },
+    "height": {
+      "type": "integer",
+      "description": "Viewport height in pixels; defaults to 800."
+    },
+    "ocr": {
+      "type": "boolean",
+      "description": "Also recognize the page text and include it in the result."
+    },
+    "describe": {
+      "type": "boolean",
+      "description": "Also describe the page through the vision provider and include the description."
+    }
+  },
+  "required": [
+    "url"
+  ]
+}
+```
+
+Source: [`packages/vision/tool-vision/src/index.ts`](../packages/vision/tool-vision/src/index.ts)
+
+The three file-backed tools return plain text and work on any model route; screenshot emits an image block only when the calling route declares image input and otherwise returns capture metadata, with optional ocr/describe text folded into the same call. vision-local registers the OCR provider even though the catalog never runs recognition.

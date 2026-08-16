@@ -2718,6 +2718,30 @@ export interface Config {
 
 来源：[`packages/todo/tool-todo/src/index.ts:29`](../packages/todo/tool-todo/src/index.ts)
 
+<a id="deepseek-aidsh-tool-vision"></a>
+
+## `@deepseek-ai/dsh-tool-vision`
+
+需要：`tools` · `vision` · `fs` · `systemPrompt`
+
+```ts config-catalog
+/** Plugin config: which vision tools to register and the read byte cap. */
+export interface Config {
+  /** Register `image_info`. Defaults to true. */
+  imageInfo?: boolean
+  /** Register `image_ocr`. Defaults to true. */
+  imageOcr?: boolean
+  /** Register `image_describe`. Defaults to true. */
+  imageDescribe?: boolean
+  /** Register `screenshot` (requires a mounted attachment store). Defaults to true. */
+  screenshot?: boolean
+  /** Cap on image bytes one file-backed call reads from disk. Defaults to 20 MiB. */
+  readMaxBytes?: number
+}
+```
+
+来源：[`packages/vision/tool-vision/src/index.ts:41`](../packages/vision/tool-vision/src/index.ts)
+
 <a id="deepseek-aidsh-tool-web"></a>
 
 ## `@deepseek-ai/dsh-tool-web`
@@ -2844,6 +2868,95 @@ export type ApprovalPolicy = 'ask' | 'never'
 ```
 
 来源：[`packages/interaction/user-approval/src/index.ts:177`](../packages/interaction/user-approval/src/index.ts)
+
+<a id="deepseek-aidsh-vision"></a>
+
+## `@deepseek-ai/dsh-vision`
+
+```ts config-catalog
+/**
+ * Config for the vision seam. Each field pins which provider wins for one
+ * operation; all are optional (a single registered usable provider offering
+ * the operation auto-selects). Operational overrides must feed these same
+ * fields rather than introduce a hidden priority chain.
+ */
+export interface VisionRuntimeConfig {
+  /** Explicit inspect provider id. Omitted = auto-select when exactly one usable. */
+  readonly inspectProvider?: string
+  /** Explicit ocr provider id. Omitted = auto-select when exactly one usable. */
+  readonly ocrProvider?: string
+  /** Explicit describe provider id. Omitted = auto-select when exactly one usable. */
+  readonly describeProvider?: string
+  /** Explicit screenshot provider id. Omitted = auto-select when exactly one usable. */
+  readonly screenshotProvider?: string
+}
+```
+
+来源：[`packages/vision/vision/src/index.ts:56`](../packages/vision/vision/src/index.ts)
+
+<a id="deepseek-aidsh-vision-browser"></a>
+
+## `@deepseek-ai/dsh-vision-browser`
+
+需要：`vision`
+
+```ts config-catalog
+/** Plugin config: capture policy and an optional explicit browser executable. */
+export interface Config {
+  /** Cooperative timeout budget (ms) for one navigation and capture. */
+  timeoutMs?: number
+  /** Explicit Chromium executable path; defaults to Playwright's managed build. */
+  executablePath?: string
+}
+```
+
+来源：[`packages/vision/vision-browser/src/index.ts:50`](../packages/vision/vision-browser/src/index.ts)
+
+<a id="deepseek-aidsh-vision-llm"></a>
+
+## `@deepseek-ai/dsh-vision-llm`
+
+需要：`vision`
+
+```ts config-catalog
+/** Plugin config: the vision-capable model route and generation policy. */
+export interface Config {
+  /** Provider route id the vision model is registered under. Required for the provider to be usable. */
+  provider?: string
+  /** Model id on that route that accepts image input. Required for the provider to be usable. */
+  model?: string
+  /** Default steering prompt; a per-call `prompt` overrides it. */
+  prompt?: string
+  /** Maximum output tokens for one description. */
+  maxTokens?: number
+  /** Cooperative timeout budget (ms) for one description call. */
+  timeoutMs?: number
+}
+```
+
+来源：[`packages/vision/vision-llm/src/index.ts:42`](../packages/vision/vision-llm/src/index.ts)
+
+<a id="deepseek-aidsh-vision-local"></a>
+
+## `@deepseek-ai/dsh-vision-local`
+
+需要：`vision`
+
+```ts config-catalog
+/** Plugin config: the OCR language and optional local traineddata directory. */
+export interface Config {
+  /** Default traineddata language code passed to the OCR engine. */
+  ocrLang?: string
+  /**
+   * Local directory containing `<lang>.traineddata`. When unset the engine
+   * fetches language data from its default remote source at first use; when
+   * set, the provider is usable only while the data file exists.
+   */
+  ocrLangPath?: string
+}
+```
+
+来源：[`packages/vision/vision-local/src/index.ts:37`](../packages/vision/vision-local/src/index.ts)
 
 <a id="deepseek-aidsh-web"></a>
 
